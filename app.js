@@ -6,7 +6,7 @@ const port = 8080;
 app.get('/', (req, res) => {
     const version = process.env.APP_VERSION || '1.0.0';
     res.json({
-        message: "Hello from the local GitOps pipeline!",
+        message: "GitOps is working! Version 2 deployed!",
         version: version
     });
 });
