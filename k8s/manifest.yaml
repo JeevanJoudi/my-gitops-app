@@ -1,0 +1,63 @@
+---
+# 1. THE DEPLOYMENT: Tells Kubernetes how to run your container
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gitops-app-deployment
+  labels:
+    app: gitops-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gitops-app
+  template:
+    metadata:
+      labels:
+        app: gitops-app
+    spec:
+      containers:
+      - name: gitops-app
+        image: my-gitops-app:v1
+        imagePullPolicy: Never  # CRITICAL: Forces K8s to use our local image
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 10
+
+---
+# 2. THE SERVICE: Gives your pods a consistent internal IP and port
+apiVersion: v1
+kind: Service
+metadata:
+  name: gitops-app-service
+spec:
+  selector:
+    app: gitops-app
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8080
+
+---
+# 3. THE INGRESS: Routes external traffic from your browser to the Service
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gitops-app-ingress
+spec:
+  rules:
+  - host: my-app.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: gitops-app-service
+            port:
+              number: 80
